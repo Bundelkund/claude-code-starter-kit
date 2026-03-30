@@ -42,11 +42,24 @@ npm test
 | Verify Before Done | Marking tasks done unverified | Prove it works (run, test, check) |
 | Known Issues | Ignoring recurring problems | Review skills feed P0/P1 to `known-issues.md` |
 
+## Workflow: Ideate → Spec → Build → Review
+
+| Step | Skill | Purpose |
+|------|-------|---------|
+| 1 | `/brainstorm` | Anforderungen klären — collaborative dialogue |
+| 2 | `/spec-creation` | Technische Spec mit 5-Phase Pipeline |
+| 3 | `/ralph-agents` or `/build-with-agent-team` | Feature implementieren |
+| 4 | `/deep-review` + `/code-microscope` | Code Review (diff + line level) |
+| 5 | `/security-audit` | Sicherheitsprüfung (OWASP, dependencies, secrets) |
+| 6 | `/retrospective` | Prozess-Reflexion + known-issues feeding |
+
+Not every task needs all 6 steps. Simple changes: step 3-4 only. New features: all steps.
+
 ## Deep Dives (read only when relevant)
 
 | Topic | File |
 |-------|------|
-| Skills Registry | [skills/INDEX.md](skills/INDEX.md) |
+| Skills Registry (12 skills) | [skills/INDEX.md](skills/INDEX.md) |
 | Progressive Disclosure | [orchestrator/progressive-disclosure.md](orchestrator/progressive-disclosure.md) |
 | Known Issues | [known-issues.md](known-issues.md) |
 | Memory System | [orchestrator/memory-system.md](orchestrator/memory-system.md) |

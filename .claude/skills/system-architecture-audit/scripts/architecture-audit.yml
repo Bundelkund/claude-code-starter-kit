@@ -1,0 +1,66 @@
+# GitHub Actions Workflow for System Architecture Audit
+# Copy this file to .github/workflows/architecture-audit.yml in your project
+name: Architecture Audit
+
+on:
+  pull_request:
+    branches: [main, master, develop]
+  push:
+    branches: [main, master]
+
+jobs:
+  architecture-audit:
+    runs-on: ubuntu-latest
+    name: System Architecture Audit
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run System Architecture Audit
+        id: audit
+        run: |
+          # Make script executable
+          chmod +x .claude/skills/system-architecture-audit/scripts/system-audit.sh
+
+          # Run audit and capture output
+          set +e
+          OUTPUT=$(.claude/skills/system-architecture-audit/scripts/system-audit.sh frontend/src backend 2>&1)
+          EXIT_CODE=$?
+          set -e
+
+          # Output to console
+          echo "$OUTPUT"
+
+          # Set outputs for later steps
+          echo "exit_code=$EXIT_CODE" >> $GITHUB_OUTPUT
+
+          # Create summary
+          echo "## System Architecture Audit Results" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "$OUTPUT" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+          exit $EXIT_CODE
+
+      - name: Comment on PR
+        if: github.event_name == 'pull_request' && failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '## ❌ System Architecture Audit Failed\n\nPlease check the workflow run for details and fix critical issues before merging.\n\n[View Details](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})'
+            })
+
+  # Optional: Block merge if audit fails
+  audit-gate:
+    runs-on: ubuntu-latest
+    needs: architecture-audit
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Gate Check
+        run: |
+          echo "Architecture audit passed - PR can be merged"

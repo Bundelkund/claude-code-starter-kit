@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "acceptance-criteria-schema.json",
+  "title": "Acceptance Criteria Schema",
+  "description": "Schema for structured acceptance criteria with MUST/SHOULD/NICE priorities",
+  "type": "object",
+  "properties": {
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/criterion"
+      },
+      "minItems": 1
+    }
+  },
+  "required": ["acceptance_criteria"],
+  "$defs": {
+    "criterion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^AC-[0-9]{3}$",
+          "description": "Unique identifier (AC-001, AC-002, etc.)"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 100,
+          "description": "Short, descriptive title"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["MUST", "SHOULD", "NICE"],
+          "description": "MUST=blocks, SHOULD=warns, NICE=optional"
+        },
+        "verification_steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Steps to verify this criterion is met"
+        },
+        "automated": {
+          "type": "boolean",
+          "default": false,
+          "description": "Can this be automatically verified?"
+        },
+        "test_command": {
+          "type": "string",
+          "description": "Command to run for automated verification (if automated=true)"
+        }
+      },
+      "required": ["id", "title", "priority", "verification_steps"]
+    },
+    "verdict": {
+      "type": "object",
+      "description": "QA verdict for a single acceptance criterion (filled post-implementation)",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["PASS", "FAIL", "SKIP"],
+          "description": "PASS=met, FAIL=not met, SKIP=deferred (requires reason)"
+        },
+        "evidence": {
+          "type": "string",
+          "description": "How was this verified? Test output, code reference, or manual check"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Required if SKIP — why was this criterion deferred?"
+        },
+        "verified_by": {
+          "type": "string",
+          "enum": ["qa-agent", "deep-review", "manual", "test-suite"],
+          "description": "Who/what produced this verdict"
+        }
+      },
+      "required": ["status", "evidence", "verified_by"],
+      "if": {
+        "properties": { "status": { "const": "SKIP" } }
+      },
+      "then": {
+        "required": ["status", "evidence", "verified_by", "reason"]
+      }
+    }
+  },
+  "examples": [
+    {
+      "acceptance_criteria": [
+        {
+          "id": "AC-001",
+          "title": "Dark mode toggle visible",
+          "priority": "MUST",
+          "verification_steps": [
+            "Open settings page",
+            "Verify toggle exists",
+            "Toggle labeled 'Dark Mode'"
+          ],
+          "automated": false,
+          "verdict": {
+            "status": "PASS",
+            "evidence": "Toggle rendered in SettingsPage, labeled 'Dark Mode'",
+            "verified_by": "qa-agent"
+          }
+        },
+        {
+          "id": "AC-002",
+          "title": "Theme persists on reload",
+          "priority": "SHOULD",
+          "verification_steps": [
+            "Enable dark mode",
+            "Refresh page",
+            "Dark mode still active"
+          ],
+          "automated": true,
+          "test_command": "npm test -- --grep 'theme persistence'",
+          "verdict": {
+            "status": "PASS",
+            "evidence": "npm test -- --grep 'theme persistence' → 1 passed",
+            "verified_by": "test-suite"
+          }
+        },
+        {
+          "id": "AC-003",
+          "title": "Smooth transition animation",
+          "priority": "NICE",
+          "verification_steps": [
+            "Toggle theme",
+            "Observe 300ms fade transition"
+          ],
+          "automated": false,
+          "verdict": {
+            "status": "SKIP",
+            "evidence": "No CSS transition implemented yet",
+            "reason": "Deferred to Phase 2 per user decision",
+            "verified_by": "qa-agent"
+          }
+        }
+      ]
+    }
+  ]
+}

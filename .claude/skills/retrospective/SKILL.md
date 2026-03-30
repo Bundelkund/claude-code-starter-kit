@@ -1,264 +1,218 @@
 ---
 name: retrospective
-version: 1.1.0
-description: Systematic reflection on Claude Code orchestration process. Generates compliance score 0-100.
-triggers:
-  - retro
-  - retrospective
-  - review process
-  - compliance check
-allowed-tools:
-  - Read
-  - Grep
-  - Glob
-  - Bash(git:*)
-  - Task
+description: Systematic reflection on Claude Code's orchestration process, skill usage, subagent coordination, and quality adherence. Analyzes CLAUDE.md compliance, generates compliance score (0-100), identifies missed skills/subagents, detects patterns, creates prioritized action items (P0-P3), identifies automation opportunities (hooks/skills/agents), confirms Self-Annealing status, and optionally captures reusable problem→fix pairs as searchable solution docs. Use when user says "retro", "retrospective", "review process", "how was the process", after completing moderate/complex tasks, after bug fixes > 30 min, before marking quality gates complete, or when process felt inefficient.
 ---
 
-# Skill: Retrospective
+# Retrospective (Process Reflection)
 
-## Purpose
+> Systematic reflection on Claude Code's orchestration process, skill usage, subagent coordination, and quality adherence
 
-Systematic post-session reflection on Claude Code orchestration quality. Generates a compliance score (0-100) based on evidence from the session. Produces prioritized action items — not generic advice.
+## When to Use
 
-> READ-ONLY audit skill. Produces a report. Never auto-modifies code or documentation.
+**Trigger Situations**:
+- After completing Moderate/Complex tasks (> 5 min)
+- After bug fixes that took > 30 minutes
+- When user explicitly requests retrospective ("retro", "how was the process?")
+- Before marking Quality Gates as complete
+- After using new skills/subagents for the first time
+- When process felt inefficient or unclear
 
----
-
-## Activation
-
-Triggered when the user says: `retro`, `retrospective`, `review process`, `compliance check`
-
-**Prerequisite check**: If no tasks were executed in this session, immediately halt and inform the user:
-> "No tasks executed this session. Retrospective requires at least one completed or attempted task to analyze."
+**Don't use when**:
+- Trivial tasks (< 5 min)
+- Simple conversations without implementation
+- User just wants status update (not reflection)
 
 ---
 
-## Execution: 8 Phases
+## Prerequisites
+
+**Required**:
+- Task execution completed (or attempted)
+- Access to [CLAUDE.md](../../CLAUDE.md)
+
+**Optional**:
+- Project-specific architecture.md
+- Subagent execution logs
+- Relevant skill documentation
+
+---
+
+## Dynamic Context (preloaded)
+
+### Last Evidence Report
+!`cat .claude/skills/retrospective/reports/evidence-report.json 2>/dev/null | head -30 || echo "No evidence report found"`
+
+### Known Issues (for Phase 8 feed)
+!`cat .claude/known-issues.md 2>/dev/null | head -30 || echo "No known-issues.md found"`
+
+---
+
+## Execution Flow (9 Phases)
 
 ### Phase 1: Evidence Collection
+Gather objective data: conversation history, tools used, files modified, outcomes.
 
-Gather raw facts before any evaluation.
+Read `references/analysis-schemas.md` for the Evidence Report Schema and script details.
 
-**Sources to read (if they exist):**
-- `session-state.yaml` or equivalent session memory file
-- `.claude/MEMORY/` — any daily or session notes
-- Git log of the session: `git log --oneline --since="8 hours ago"`
-- Any `tasks.yaml` or sprint file that was active
-
-**Collect:**
-- Which tools were called (Read, Edit, Bash, Task, etc.)
-- Which files were modified
-- Which agents or skills were spawned
-- What was completed vs attempted vs abandoned
-- Any errors, retries, or unexpected outcomes
-
-Do NOT evaluate yet — just collect.
-
----
+```bash
+node .claude/skills/retrospective/scripts/collect-evidence.js
+```
 
 ### Phase 2: Orchestration Compliance Check
+Verify adherence to CLAUDE.md rules across 4 dimensions: Critical Rules, Complexity Framework, Progressive Disclosure, Quality Gates.
 
-Evaluate adherence to the rules defined in `CLAUDE.md`. Score each rule 0-10.
+Read `references/compliance-checks.md` for detailed checklists and the Compliance Report Schema.
 
-| Rule | What to check | Max Score |
-|------|---------------|-----------|
-| Progressive Disclosure | Were INDEX.md files read before drilling into details? | 10 |
-| Skills First | Was `.claude/skills/INDEX.md` checked before ad-hoc coding? | 10 |
-| Delegation (>5 min tasks) | Were long tasks delegated to subagents? | 10 |
-| Git Hygiene | No backup files, no dates in filenames, kebab-case? | 10 |
-| Plan Mode | Were 3+ step tasks planned before execution? | 10 |
-| Read Before Edit | Was every file read before being edited? | 10 |
-| Verify Before Done | Were completions verified (run, test, check)? | 10 |
-| Session Memory | Was session state updated after work? | 10 |
-| Quality Gates | Were quality gates run before marking done? | 10 |
-| Known Issues | Were P0/P1 patterns surfaced appropriately? | 10 |
+```bash
+node .claude/skills/retrospective/scripts/check-compliance.js
+```
 
-**Total compliance score: 0-100**
+### Phase 3: Skill & Subagent Analysis
+Evaluate tool selection: skills used/missed, subagents used/missed, appropriateness, value added.
 
-Scoring guide:
-- 90-100: Excellent — consistent, disciplined orchestration
-- 70-89: Good — minor lapses, no systemic issues
-- 50-69: Needs improvement — recurring skipped steps
-- <50: Problematic — revisit process fundamentals
+Read `references/analysis-schemas.md` for the Tool Analysis Schema.
 
----
-
-### Phase 3: Skill and Subagent Analysis
-
-**Skills used this session:**
-- List each skill that was explicitly triggered
-- Note the outcome (helpful / partially helpful / unnecessary)
-
-**Skills that should have been used but were NOT:**
-- Compare tasks executed against `.claude/skills/INDEX.md`
-- Identify missed opportunities (e.g., manual code review instead of spawning `deep-review`)
-
-**Subagents used this session:**
-- List any Task-spawned agents
-- Assess: correct delegation or premature/late?
-
-**Missed delegation candidates:**
-- Any task >5 minutes that was executed directly in main context
-- Any repeated pattern that could have been a skill
-
----
+```bash
+node .claude/skills/retrospective/scripts/analyze-tools.js
+```
 
 ### Phase 4: Coordination Review
+Evaluate multi-step and multi-agent coordination quality: handoff clarity, parallel conflict risks, context leanness, delegation appropriateness.
 
-Evaluate multi-step and multi-agent coordination quality.
+Read `references/analysis-schemas.md` for the Coordination Review Schema.
 
-**Questions to answer with evidence:**
-1. Were agents given clear, scoped tasks or vague requests?
-2. Did any agent modify files that another agent was also modifying? (Parallel file conflict risk)
-3. Were results from subagents validated before use?
-4. Was orchestrator context kept lean (progressive disclosure)?
-5. Were any tasks executed directly that should have been delegated?
-
-**Anti-patterns to flag:**
-- Orchestrator executing long tasks directly (compound error risk)
-- Agents receiving context dumps instead of targeted prompts
-- No validation between agent handoffs
-
----
-
-### Phase 5: Lessons Learned and Documentation
-
-Extract concrete, specific learnings from this session.
-
-**Format for each lesson:**
-
-```
-LESSON: [One-line title]
-Context: [What was being done]
-What happened: [Specific event]
-Why it matters: [Consequence or risk]
-Pattern: [Generalizable rule]
+```bash
+node .claude/skills/retrospective/scripts/review-coordination.js
 ```
 
-**Categorize as:**
-- Process pattern (orchestration, delegation, planning)
-- Technical pattern (code, architecture, tooling)
-- Communication pattern (prompting, scope clarity)
+### Phase 5: Lessons Learned
+Extract insights: documentation gaps, recurring patterns (skill candidates), strategic assessment.
 
-Aim for 2-5 specific lessons. Generic statements like "should plan more" are not acceptable — cite specific evidence.
+Read `references/analysis-schemas.md` for the Lessons Learned Schema.
 
----
+```bash
+node .claude/skills/retrospective/scripts/extract-lessons.js
+```
 
 ### Phase 6: Improvement Recommendations
+Categorize findings (well/better/wrong), prioritize (P0-P3), generate action items.
 
-Prioritized action items using P0-P3 framework.
+Read `references/improvement-framework.md` for priority definitions and action item categories.
 
-| Priority | Definition | Timeframe |
-|----------|------------|-----------|
-| P0 | Implement now — blocks quality or causes errors | This session |
-| P1 | Next session — meaningful improvement | Next 1-3 sessions |
-| P2 | Backlog — worth doing, not urgent | When capacity allows |
-| P3 | Nice-to-have — low ROI | Optional |
+### Phase 7: Automation Opportunities
+Identify manual processes for automation as hooks, skills, or agents. Evaluate ROI.
 
-Every retrospective must produce at least 1 P0 or P1 actionable item. If compliance is 95+, the minimum is 1 P2.
+Read `references/improvement-framework.md` for automation categories, ROI evaluation, and schema.
 
-**Format for each recommendation:**
+```bash
+node .claude/skills/retrospective/scripts/analyze-automation.js
 ```
-[P0/P1/P2/P3] [Title]
-Problem: [Specific issue observed]
-Action: [Concrete next step]
-Owner: [Orchestrator / specific skill / specific agent]
-Success criterion: [How to verify it's fixed]
-```
-
----
-
-### Phase 7: Automation Opportunities Analysis
-
-Identify candidates for new hooks, skills, or agent patterns.
-
-**For each candidate, estimate:**
-- Frequency: How often would this run per session?
-- Time saved: Minutes saved per occurrence
-- Effort to build: Low / Medium / High
-- ROI: (Frequency x Time saved) / Effort
-
-**Candidate categories:**
-- Hook candidates: Steps that must always happen (pre/post commit, session start)
-- Skill candidates: Recurring multi-step patterns with clear inputs/outputs
-- Agent candidates: Tasks that benefit from isolation and parallelism
-
-Only surface candidates with positive ROI. Do not recommend automation for one-off tasks.
-
----
 
 ### Phase 8: Known Issues Feed
+Surface P0/P1 recurring/systemic problems to known-issues.md. Only write on user confirmation.
 
-Surface systemic P0/P1 problems to `known-issues.md`.
+Read `references/known-issues-feed.md` for the entry format and process.
 
-**Trigger condition**: Only run this phase if the user explicitly confirms:
-> "Yes, add findings to known-issues.md"
+### Phase 9: Solution Capture (Compound — Optional)
 
-Do NOT auto-write to known-issues.md without confirmation.
+**Trigger question** (ask the user after Phase 8):
+> "Was a reusable problem solved? (e.g. a bug pattern, config trick, workaround)"
 
-**Criteria for a Known Issue entry:**
-- The problem occurred more than once (this session or cross-session)
-- It has P0 or P1 severity
-- It is systemic (not a one-time mistake)
+If **no** → end retrospective as usual.
 
-**Entry format:**
-```markdown
-## KI-NNN: [Problem Title]
-- **Severity**: P0/P1/P2
-- **Source**: retrospective
-- **First seen**: YYYY-MM-DD
-- **Last seen**: YYYY-MM-DD
-- **Occurrences**: N
-- **Status**: open / mitigated / resolved
-- **Description**: [What happens and why it matters]
-- **Root cause**: [Systemic reason]
-- **Mitigation**: [Hook, skill, or process change that addresses it]
+If **yes** → generate a solution doc at `docs/retrospectives/solution-{slug}.md` with this structure:
+
+```yaml
+---
+problem: "Short problem description"
+root_cause: "Why it happened"
+solution: "What fixed it"
+tags: [tag1, tag2, tag3]
+confidence: verified|probable|experimental
+date: YYYY-MM-DD
+project: {project-name}
+source: retrospective
+---
+```
+
+Sections: **Problem** (symptoms), **Root Cause** (systemic issue), **Solution** (step-by-step, CLI commands if applicable), **Prevention** (how to avoid), **Known-Issues Candidate** (if a grep pattern exists, propose adding to `known-issues.md`).
+
+**Known-Issues feedback loop**: If the solution contains a detectable grep pattern, propose adding it to `known-issues.md` for Layer 0 auto-detection — same approval flow as Phase 8 (user confirmation required before writing).
+
+---
+
+## Principles
+
+1. **Evidence-Based Reflection** - Use factual data, not assumptions
+2. **Blame-Free Analysis** - Focus on process, not "mistakes"
+3. **Actionable Insights** - Every finding -> concrete improvement
+4. **Pattern Recognition** - Identify recurring issues early
+5. **Continuous Improvement** - Small iterations compound over time
+
+**Anti-Patterns**:
+- Generic reflections without specifics
+- Blame-oriented without systemic analysis
+- Identifying problems without recommendations
+- Expecting 100% compliance on first try
+- Reflection alone without execution
+
+---
+
+## Quick Start
+
+```bash
+# Full retrospective
+node .claude/skills/retrospective/scripts/run-retrospective.js
+
+# With options
+node .claude/skills/retrospective/scripts/run-retrospective.js \
+  --project=<name> --output-dir=docs/retrospectives
+
+# Quick mode (skip detailed coordination review)
+node .claude/skills/retrospective/scripts/run-retrospective.js --quick
 ```
 
 ---
 
-## Output Format
+## Report Output
 
-```markdown
-# Retrospective Report — [Date]
+Reports are saved to: `docs/retrospectives/DOC_Retrospective_[Project]_[Task]_FINAL_[Date].md`
 
-## Compliance Score: [0-100]
+Read `references/report-template.md` for the full report template.
 
-[Score breakdown table]
+Read `references/script-architecture.md` for details on all automation scripts.
 
-## Evidence Summary
-- Tasks completed: N
-- Files modified: N
-- Skills used: [list]
-- Agents spawned: [list]
-
-## Skill and Agent Analysis
-[Findings]
-
-## Coordination Review
-[Findings]
-
-## Lessons Learned
-[2-5 specific lessons]
-
-## Improvement Recommendations
-[P0-P3 prioritized list]
-
-## Automation Opportunities
-[Candidates with ROI estimates]
-
-## Known Issues Feed
-[Pending user confirmation — or entries if confirmed]
-```
+Read `references/examples.md` for 4 worked examples (bug fix, quick retro, complex task, failed task).
 
 ---
 
-## Anti-Patterns to Call Out
+## Related Skills
 
-- **Generic reflections**: "We should communicate better" — unacceptable. Cite specific evidence.
-- **Blame-oriented language**: Focus on process, not person. Never "you failed to" — always "the process lacked".
-- **Action-free retrospective**: Every retro produces at least 1 actionable item.
-- **Perfectionism trap**: 100% compliance is not the goal. Improvement trend matters.
-- **Running without task history**: Halt immediately if no tasks were executed this session.
-- **Auto-writing to known-issues.md**: Never without explicit user confirmation.
+- [Skill Creator](../skill-creator/SKILL.md) - Create new skills from patterns
+- [Post-Update Health Check](../post-update-health-check/SKILL.md) - Infrastructure validation
+
+---
+
+**Created**: 2026-01-03
+**Last Updated**: 2026-03-25
+**Version**: 2.1.0
+**Status**: Production Ready
+
+## Changelog
+
+### v2.1.0 (2026-03-25)
+- **Added**: Phase 9 - Solution Capture (Compound, optional) — generates `docs/retrospectives/solution-{slug}.md` for reusable problem→fix pairs
+- **Updated**: Description to mention solution capture
+- **Updated**: Phase count from 8 to 9
+- **Adapted**: Replaced FK-specific paths with generic starter kit paths
+
+### v2.0.0 (2026-03-19)
+- **Sharded**: Moved detailed content to `references/` (6 files) for progressive disclosure
+- **Fixed**: 3 broken skill references (skill-creator, post-update-health-check, removed deleted troubleshooting-doc)
+- **Reduced**: SKILL.md from 1039 lines to ~160 lines
+
+### v1.1.0 (2026-01-14)
+- **Added**: Phase 7 - Automation Opportunities Analysis
+- **Added**: Phase 8 - Known Issues Feed (was Self-Annealing Confirmation)
+- **Updated**: Report template with Automation Opportunities and Known Issues sections
+- **Updated**: Examples to show new phases in action

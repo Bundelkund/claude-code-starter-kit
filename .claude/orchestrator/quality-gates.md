@@ -32,15 +32,11 @@
 - Lessons learned documented (if new pattern)
 - Project docs updated (if structure changed)
 
-### 7. Integration Gate (project-specific)
-- External system sync verified (if applicable)
-- API contracts validated
-
-### 8. Session Memory Gate (MANDATORY)
+### 7. Session Memory Gate (MANDATORY)
 - Session state updated after task completion
 - Key decisions and outcomes recorded
 
-### 9. Retrospective Gate (OPTIONAL)
+### 8. Retrospective Gate (OPTIONAL)
 - Run after complex tasks when significant learnings occurred
 - Generates compliance score and improvement recommendations
 
@@ -54,7 +50,6 @@ Complex Task Identified
     | Code Review
     | Testing
     | Documentation
-    | Integration Check
     | Session Memory Update (MANDATORY)
     | Retrospective (OPTIONAL)
     v

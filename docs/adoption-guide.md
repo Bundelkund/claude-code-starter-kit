@@ -43,28 +43,45 @@ Claude should respond with the rules table. This confirms the framework is loade
 
 ---
 
-## Phase 2: Review Skills (Week 1, ~30 minutes)
+## Phase 2: The Full Process (Week 1, ~30 minutes)
 
-### 2.1 Run your first deep review
+### 2.1 Brainstorm a feature
+
+Start with an idea and run:
+```
+/brainstorm
+```
+
+This guides you through collaborative requirements gathering (max 7 questions). Output: a lightweight requirements document.
+
+### 2.2 Create a spec (for medium+ features)
+
+```
+/spec-creation
+```
+
+The 5-phase pipeline analyzes your codebase first, then asks informed questions. Output: `.specs/[feature]/` with requirements, acceptance criteria, and implementation plan.
+
+### 2.3 Run your first deep review
 
 Make some changes to your code, then:
 ```
 /deep-review
 ```
 
-The 9-layer review will analyze your changes and produce categorized findings. Review the output — it will suggest tasks but NOT write them automatically.
+The 9-layer review will analyze your changes and produce categorized findings.
 
-### 2.2 Run a CTO audit
+### 2.4 Run a security audit
 
 ```
-/cto-architect-review
+/security-audit
 ```
 
-This produces a full repo structure audit with a grade (1-6) and action plan. Use this to identify structural debt.
+Scans for OWASP vulnerabilities, dependency CVEs, hardcoded secrets, and more. Use before any deployment.
 
-### 2.3 Start tracking known issues
+### 2.5 Start tracking known issues
 
-After reviews, Claude may suggest adding findings to `known-issues.md`. Approve the ones that are genuinely recurring. This builds your project's institutional memory.
+After reviews, Claude may suggest adding findings to `known-issues.md`. Approve the ones that are genuinely recurring.
 
 ---
 
